@@ -48,8 +48,8 @@ TAINAN_RULES = {
     "enable_font_check": False,
     "default_font_size": 12.0,
 
-    # 工作表分類關鍵字
-    "skip_keywords": ["照片", "地籍資料", "附表", "持分", "持份", "說明", "值"],
+    # 自動跳過之工作表規則
+    "skip_keywords": ["照片", "地籍資料", "土地清冊", "附表", "持分", "持份", "說明", "值"],
     "skip_exact_names": {"A"},
     "rating_keywords": ["評點"],
     "summary_keywords": ["清冊", "總表", "彙整"],
@@ -182,7 +182,7 @@ def _sanitize_rels(xml_bytes, strip_keywords):
     except Exception:
         return text.encode("utf-8")
 
-def _sanitize_xml_tags(xml_bytes, strip_tags, strip_alt_content=False):
+def _sanitize_xml_tags(xml_bytes, strip_tags, strip_alt_content=False, strip_empty_cells=False):
     text = _clean_xml_control_chars(xml_bytes)
     try:
         root = ET.fromstring(text)
@@ -200,6 +200,26 @@ def _sanitize_xml_tags(xml_bytes, strip_tags, strip_alt_content=False):
                 parent.remove(child)
             except ValueError:
                 pass
+
+        # 保留工作表本身與所有資料/公式/合併格/欄寬，僅移除無文字無公式的空白格式格以大幅省記憶體
+        if strip_empty_cells:
+            for sheet_data in root.iter():
+                if sheet_data.tag.split("}")[-1] == "sheetData":
+                    empty_rows = []
+                    for row_el in list(sheet_data):
+                        if row_el.tag.split("}")[-1] != "row":
+                            continue
+                        empty_cells = [
+                            c for c in list(row_el)
+                            if c.tag.split("}")[-1] == "c" and len(c) == 0
+                        ]
+                        for c in empty_cells:
+                            row_el.remove(c)
+                        if len(row_el) == 0:
+                            empty_rows.append(row_el)
+                    for r_el in empty_rows:
+                        sheet_data.remove(r_el)
+
         return ET.tostring(root, encoding="utf-8", xml_declaration=True)
     except Exception:
         return text.encode("utf-8")
@@ -224,7 +244,9 @@ def sanitize_excel_for_openpyxl(src_filepath):
             elif fname_lower == "xl/workbook.xml":
                 out_bytes = _sanitize_xml_tags(raw_bytes, _STRIP_WORKBOOK_TAGS)
             elif fname_lower.startswith("xl/worksheets/") and fname_lower.endswith(".xml"):
-                out_bytes = _sanitize_xml_tags(raw_bytes, _STRIP_SHEET_TAGS, strip_alt_content=True)
+                out_bytes = _sanitize_xml_tags(
+                    raw_bytes, _STRIP_SHEET_TAGS, strip_alt_content=True, strip_empty_cells=True
+                )
             elif fname_lower in ("xl/styles.xml", "xl/sharedstrings.xml"):
                 out_bytes = _sanitize_xml_tags(raw_bytes, {"extLst"})
             else:
@@ -233,28 +255,80 @@ def sanitize_excel_for_openpyxl(src_filepath):
             zout.writestr(item.filename, out_bytes)
     return clean_filepath
 
+class _CachedCell:
+    __slots__ = ("value",)
+    def __init__(self, value):
+        self.value = value
+
+_EMPTY_CELL = _CachedCell(None)
+
+class _CachedSheet:
+    __slots__ = ("_data", "max_row", "max_column")
+    def __init__(self, data, max_row, max_column):
+        self._data = data
+        self.max_row = max_row
+        self.max_column = max_column
+    def cell(self, row, column):
+        v = self._data.get((row, column))
+        return _EMPTY_CELL if v is None else _CachedCell(v)
+
+class _CachedWorkbook:
+    def __init__(self, sheets_dict):
+        self._sheets = sheets_dict
+        self.sheetnames = list(sheets_dict.keys())
+    def __getitem__(self, name):
+        return self._sheets[name]
+    def close(self):
+        self._sheets.clear()
+
+def load_cached_values_streaming(target_filepath):
+    """以 read_only 串流模式低記憶體讀取所有快取數值，讀完立刻釋放活頁簿"""
+    wb_ro = openpyxl.load_workbook(target_filepath, data_only=True, read_only=True)
+    sheets_dict = {}
+    try:
+        for s_name in wb_ro.sheetnames:
+            ws_ro = wb_ro[s_name]
+            s_type = classify_sheet(s_name)
+            max_r_cap = 300 if s_type == "skip" else 2000
+            data = {}
+            max_r = 0
+            max_c = 0
+            for r_idx, row_vals in enumerate(ws_ro.iter_rows(values_only=True), start=1):
+                if r_idx > max_r_cap:
+                    break
+                for c_idx, val in enumerate(row_vals, start=1):
+                    if val is not None and val != "":
+                        data[(r_idx, c_idx)] = val
+                        if r_idx > max_r:
+                            max_r = r_idx
+                        if c_idx > max_c:
+                            max_c = c_idx
+            sheets_dict[s_name] = _CachedSheet(data, max_r, max_c)
+    finally:
+        wb_ro.close()
+        del wb_ro
+        gc.collect()
+    return _CachedWorkbook(sheets_dict)
+
 def load_workbooks_safely(filepath):
-    """優先透過淨化轉換器讀取；若發生例外，自動降級改讀原始檔案"""
+    """先串流讀快取值再載入公式檔，避免兩份完整活頁簿同時駐留記憶體"""
     sanitized_filepath = None
     wb_data = None
     try:
         sanitized_filepath = sanitize_excel_for_openpyxl(filepath)
-        wb_data = openpyxl.load_workbook(sanitized_filepath, data_only=True)
+        wb_data = load_cached_values_streaming(sanitized_filepath)
         wb_formula = openpyxl.load_workbook(sanitized_filepath, data_only=False)
         return wb_data, wb_formula, sanitized_filepath
     except Exception as e:
         print(f"[自動淨化器降級] 改讀原始檔案，原因: {e}")
         if wb_data is not None:
-            try:
-                wb_data.close()
-            except Exception:
-                pass
+            wb_data.close()
         if sanitized_filepath and os.path.exists(sanitized_filepath):
             try:
                 os.remove(sanitized_filepath)
             except Exception:
                 pass
-        wb_data = openpyxl.load_workbook(filepath, data_only=True)
+        wb_data = load_cached_values_streaming(filepath)
         wb_formula = openpyxl.load_workbook(filepath, data_only=False)
         return wb_data, wb_formula, None
 
@@ -1206,7 +1280,7 @@ def process_sheet_unified(
         min_rows_floor = 0
 
     visible_cols, max_row, print_area_str, excess_rows = resolve_sheet_bounds(
-        ws_data, cfg_cols, min_rows_floor=min_rows_floor
+        ws_formula, cfg_cols, min_rows_floor=min_rows_floor
     )
     merged_ranges = sheet_merges_cache.get(sheet_name, [])
 
@@ -1392,7 +1466,10 @@ def process_sheet_unified(
 def background_process_excel(task_id, filepath, original_filename):
     sanitized_filepath = None
     try:
-        gc.enable()
+        gc.enable()        
+        history_db.clear()
+        gc.collect()
+
         rating_db_entries, db_source_label = load_rating_db_from_txt()
         wb_data, wb_formula, sanitized_filepath = load_workbooks_safely(filepath)
 
@@ -1400,10 +1477,10 @@ def background_process_excel(task_id, filepath, original_filename):
         skipped_sheets = []
         active_sheets = []
 
-        # 預先快取所有工作表的合併儲存格範圍，供跨表參照安全讀取
+        # 從 wb_formula 快取合併儲存格範圍
         sheet_merges_cache = {}
-        for s_name in wb_data.sheetnames:
-            sheet_merges_cache[s_name] = list(wb_data[s_name].merged_cells.ranges)
+        for s_name in wb_formula.sheetnames:
+            sheet_merges_cache[s_name] = list(wb_formula[s_name].merged_cells.ranges)
             s_type = classify_sheet(s_name)
             if s_type == "skip":
                 skipped_sheets.append(s_name)
@@ -1423,9 +1500,9 @@ def background_process_excel(task_id, filepath, original_filename):
                 s_type, sheet_name, wb_data, ws_data, ws_formula,
                 sheet_merges_cache, rating_db_entries, db_source_label
             )
+            # 該張工作表處理完畢後立即清空儲存格物件釋放記憶體
+            ws_formula._cells.clear()
             gc.collect()
-
-        wb_data.close()
         wb_formula.close()
         del wb_data
         del wb_formula
