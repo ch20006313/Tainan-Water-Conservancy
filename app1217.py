@@ -28,70 +28,196 @@ RATING_DB_TXT_PATH = os.path.join(BASE_DIR, "tainan_rating_db.txt")
 
 # ==============================================================================
 # 🏗️ 【台南水利調查表系統 - 集中參數設定區】
-# 上傳「台南水利調查表範本1208.xlsm」後，可點開網頁「🔍 結構與欄寬探測器」取得確切欄位，
-# 再於此區填入台南專屬的固定顯示欄、標準欄寬與字體規範。
 # ==============================================================================
 TAINAN_RULES = {
     "default_max_row": 90,
-    "default_max_col": 20,
-    # 若設為 None，系統會自動依據該工作表「列印範圍」決定顯示欄位；確認後可改為欄位編號清單如 [2,3,...]
-    "summary_visible_cols": None,   # 清冊顯示欄位 (None = 自動依列印範圍/有值欄位)
-    "main_visible_cols": None,      # 調查表顯示欄位 (None = 自動依列印範圍/有值欄位)
-    "rating_visible_cols": None,    # 建物評點表顯示欄位 (None = 自動依列印範圍/有值欄位)
+    # 是否自動隱藏 Excel 裡原本已設為隱藏的欄位
+    "exclude_excel_hidden_cols": True,
 
-    # 欄寬檢核設定 (待從探測器確認台南標準欄寬並填入下方 PRESET_*_WIDTHS 後即自動生效)
+    # 欄寬檢核設定
     "enable_col_width_check": True,
     "col_width_xml_offset": 0.63,
     "col_width_tolerance": 0.25,
 
-    # 字體檢核設定 (淺橘色提醒；設為 True 並填入下方規則即可啟用)
+    # 字體檢核設定 (淺橘色提醒；設為 True 即可啟用)
     "enable_font_check": False,
     "default_font_size": 12.0,
 
-    # 自動跳過之工作表規則
-    "skip_keywords": ["照片", "地籍資料", "土地清冊", "附表", "持分", "持份", "說明", "值"],
-    "skip_exact_names": {"A"},
+    # 工作表分類關鍵字
+    "skip_keywords": ["照片", "地籍資料", "AA", "BB", "超植", "範本", "附表", "持分", "持份", "說明", "值"],
+    "skip_exact_names": {"工作表1"},
     "rating_keywords": ["評點"],
-    "summary_keywords": ["清冊", "總表", "彙整"],
+    "survey_keywords": ["調查表"],
 }
 
 # ==============================================================================
-# 📏 【各表標準欄寬設定區】(留空 {} 表示暫不檢核該表欄寬；填入如 "B": 9.63 即自動啟用)
+# 📐 【三大工作表校對區塊定義區】
+# ==============================================================================
+SUMMARY_SECTIONS = [
+    {
+        "title": "發價清冊",
+        "start_col": "B",
+        "end_col": "X",
+        "exclude_cols": ("F", "G", "H", "I", "J", "K", "T"),  # 強制不顯示 F~K、T 欄
+        "require_print_area": False,
+        "min_row_floor": 1,
+    },
+]
+
+RATING_SECTIONS = [
+    {"title": "建築改良物調查估價表", "start_col": "B", "end_col": "Q", "require_print_area": False, "min_row_floor": 1},
+    {"title": "建物標示調查紀錄", "start_col": "T", "end_col": "AB", "require_print_area": True, "min_row_floor": 1},
+]
+
+SURVEY_SECTIONS = [
+    {"title": "水利設施", "start_col": "C", "end_col": "N", "require_print_area": True, "min_row_floor": 7},
+    {"title": "機械遷移", "start_col": "P", "end_col": "AA", "require_print_area": True, "min_row_floor": 7},
+    {"title": "農林作物", "start_col": "AD", "end_col": "AP", "require_print_area": True, "min_row_floor": 7},
+    {"title": "水產養殖", "start_col": "AR", "end_col": "BD", "require_print_area": True, "min_row_floor": 7},
+    {"title": "墳墓遷葬", "start_col": "BF", "end_col": "BU", "require_print_area": True, "min_row_floor": 7},
+]
+
+# ==============================================================================
+# 📏 【各表標準欄寬設定區】
 # ==============================================================================
 PRESET_SUMMARY_WIDTHS = {
-    # 範例："A": 8.38, "B": 15.00, ...
-}
-
-PRESET_MAIN_WIDTHS = {
-    # 範例："B": 9.63, "C": 21.88, ...
+    "B": 10.13,
+    "C": 20.00,
+    "D": 14.63,
+    "E": 8.63,
+    "L": 6.00,
+    "M": 6.00,
+    "N": 11.50,
+    "O": 12.00,
+    "P": 18.75,
+    "Q": 10.50,
+    "R": 3.88,
+    "S": 7.75,
+    "U": 14.25,
+    "V": 6.88,
+    "W": 15.00,
+    "X": 15.25,
 }
 
 PRESET_RATING_WIDTHS = {
-    # 範例："D": 3.75, "E": 9.25, ...
+    # 建築改良物調查估價表 (B~Q)
+    "B": 10.13,
+    "C": 20.00,
+    "D": 14.63,
+    "E": 8.63,
+    "F": 6.00,
+    "G": 6.00,
+    "H": 11.50,
+    "I": 12.00,
+    "J": 18.75,
+    "K": 10.50,
+    "L": 3.88,
+    "M": 7.75,
+    "N": 14.25,
+    "O": 6.88,
+    "P": 15.00,
+    "Q": 15.25,
+    # 建物標示調查紀錄 (T~AB)
+    "T": 12.00,
+    "U": 9.50,
+    "V": 15.00,
+    "W": 9.50,
+    "X": 15.00,
+    "Y": 9.50,
+    "Z": 15.00,
+    "AA": 9.50,
+    "AB": 15.00,
 }
+
+PRESET_SURVEY_WIDTHS = {
+    # 水利設施 (C~N)
+    "C": 10.13,
+    "D": 23.00,
+    "E": 18.00,
+    "F": 23.00,
+    "G": 10.00,
+    "H": 8.50,
+    "I": 14.00,
+    "J": 8.75,
+    "K": 23.00,
+    "L": 6.88,
+    "M": 12.00,
+    "N": 19.25,
+    # 機械遷移 (P~AA)
+    "P": 10.13,
+    "Q": 23.00,
+    "R": 18.00,
+    "S": 23.00,
+    "T": 10.00,
+    "U": 8.50,
+    "V": 14.00,
+    "W": 8.75,
+    "X": 23.00,
+    "Y": 6.88,
+    "Z": 12.00,
+    "AA": 15.25,
+    # 農林作物 (AD~AP)
+    "AD": 10.13,
+    "AE": 18.00,
+    "AF": 18.00,
+    "AG": 23.00,
+    "AH": 14.00,
+    "AI": 14.00,
+    "AJ": 4.50,
+    "AK": 14.00,
+    "AL": 8.75,
+    "AM": 18.00,
+    "AN": 6.88,
+    "AO": 13.13,
+    "AP": 13.75,
+    # 水產養殖 (AR~BD)
+    "AR": 10.13,
+    "AS": 22.00,
+    "AT": 11.00,
+    "AU": 20.00,
+    "AV": 15.50,
+    "AW": 7.50,
+    "AX": 14.00,
+    "AY": 14.00,
+    "AZ": 8.75,
+    "BA": 13.50,
+    "BB": 7.88,
+    "BC": 13.63,
+    "BD": 18.25,
+    # 墳墓遷葬 (BF~BU)
+    "BF": 10.13,
+    "BG": 14.00,
+    "BH": 11.63,
+    "BI": 8.63,
+    "BJ": 6.00,
+    "BK": 6.00,
+    "BL": 16.00,
+    "BM": 12.00,
+    "BN": 14.00,
+    "BO": 6.00,
+    "BP": 12.00,
+    "BQ": 12.00,
+    "BR": 12.00,
+    "BS": 9.00,
+    "BT": 13.00,
+    "BU": 11.00,
+}PRESET_SURVEY_WIDTHS = {}
 
 # ==============================================================================
 # 📚 【台南調查表 - 單價與單位資料庫】(可依台南水利查估標準自行擴充)
-# 格式：("項目名稱", "規格或用途"): {"unit": "單位", "price": 單價}
 # ==============================================================================
-TAINAN_BUILDING_DB = {
-    # 範例：("水泥地面", ""): {"unit": "㎡", "price": 480},
-}
+TAINAN_BUILDING_DB = {}
 
 # ==============================================================================
 # 📚 【台南建物評點表 - 備援內建純文字評點庫】
-# 系統優先讀取同資料夾 tainan_rating_db.txt；若無檔案則讀取下方內容
-# 格式：項目類別 | 適用構造別(留空=通用) | 適用樓層別(留空=通用) | 規格1 | 規格2(選填) | 標準評點數
 # ==============================================================================
 BUILTIN_RATING_DB_TXT = """
 # 格式：項目類別 | 適用構造別 | 適用樓層別 | 規格1 | 規格2 | 標準評點數
-# 範例：屋頂(面)粉裝 | | | 蓋鍍鋅亞鋁板 | | 60
 """
 
 # ==============================================================================
-# 🛡️ 【XLSM / XLSX 自動淨化轉換器】
-# 自動移除 vbaProject、圖片、繪圖、VML 表單控制項、註解、外部連結等容易造成 openpyxl 崩潰之元件
-# 完整保留儲存格數值、公式、合併儲存格、欄寬、字體與列印範圍
+# 🛡️ 【XLSM / XLSX 自動淨化轉換器 + 低記憶體串流載入】
+# 保留所有工作表結構（不刪除照片頁），僅略過圖檔/繪圖/VBA/VML與空白格式格以大幅降低記憶體用量
 # ==============================================================================
 ET.register_namespace("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships")
 
@@ -182,7 +308,7 @@ def _sanitize_rels(xml_bytes, strip_keywords):
     except Exception:
         return text.encode("utf-8")
 
-def _sanitize_xml_tags(xml_bytes, strip_tags, strip_alt_content=False):
+def _sanitize_xml_tags(xml_bytes, strip_tags, strip_alt_content=False, strip_empty_cells=False):
     text = _clean_xml_control_chars(xml_bytes)
     try:
         root = ET.fromstring(text)
@@ -200,6 +326,26 @@ def _sanitize_xml_tags(xml_bytes, strip_tags, strip_alt_content=False):
                 parent.remove(child)
             except ValueError:
                 pass
+
+        # 保留所有資料/公式/合併格/欄寬/列印範圍，僅剔除無值無公式的空白格式格以大幅節省 RAM
+        if strip_empty_cells:
+            for sheet_data in root.iter():
+                if sheet_data.tag.split("}")[-1] == "sheetData":
+                    empty_rows = []
+                    for row_el in list(sheet_data):
+                        if row_el.tag.split("}")[-1] != "row":
+                            continue
+                        empty_cells = [
+                            c for c in list(row_el)
+                            if c.tag.split("}")[-1] == "c" and len(c) == 0
+                        ]
+                        for c in empty_cells:
+                            row_el.remove(c)
+                        if len(row_el) == 0:
+                            empty_rows.append(row_el)
+                    for r_el in empty_rows:
+                        sheet_data.remove(r_el)
+
         return ET.tostring(root, encoding="utf-8", xml_declaration=True)
     except Exception:
         return text.encode("utf-8")
@@ -224,7 +370,9 @@ def sanitize_excel_for_openpyxl(src_filepath):
             elif fname_lower == "xl/workbook.xml":
                 out_bytes = _sanitize_xml_tags(raw_bytes, _STRIP_WORKBOOK_TAGS)
             elif fname_lower.startswith("xl/worksheets/") and fname_lower.endswith(".xml"):
-                out_bytes = _sanitize_xml_tags(raw_bytes, _STRIP_SHEET_TAGS, strip_alt_content=True)
+                out_bytes = _sanitize_xml_tags(
+                    raw_bytes, _STRIP_SHEET_TAGS, strip_alt_content=True, strip_empty_cells=True
+                )
             elif fname_lower in ("xl/styles.xml", "xl/sharedstrings.xml"):
                 out_bytes = _sanitize_xml_tags(raw_bytes, {"extLst"})
             else:
@@ -233,28 +381,80 @@ def sanitize_excel_for_openpyxl(src_filepath):
             zout.writestr(item.filename, out_bytes)
     return clean_filepath
 
+class _CachedCell:
+    __slots__ = ("value",)
+    def __init__(self, value):
+        self.value = value
+
+_EMPTY_CELL = _CachedCell(None)
+
+class _CachedSheet:
+    __slots__ = ("_data", "max_row", "max_column")
+    def __init__(self, data, max_row, max_column):
+        self._data = data
+        self.max_row = max_row
+        self.max_column = max_column
+    def cell(self, row, column):
+        v = self._data.get((row, column))
+        return _EMPTY_CELL if v is None else _CachedCell(v)
+
+class _CachedWorkbook:
+    def __init__(self, sheets_dict):
+        self._sheets = sheets_dict
+        self.sheetnames = list(sheets_dict.keys())
+    def __getitem__(self, name):
+        return self._sheets[name]
+    def close(self):
+        self._sheets.clear()
+
+def load_cached_values_streaming(target_filepath):
+    """以 read_only 串流模式低記憶體讀取所有快取數值，讀完立刻關閉活頁簿"""
+    wb_ro = openpyxl.load_workbook(target_filepath, data_only=True, read_only=True)
+    sheets_dict = {}
+    try:
+        for s_name in wb_ro.sheetnames:
+            ws_ro = wb_ro[s_name]
+            s_type = classify_sheet(s_name)
+            max_r_cap = 200 if s_type == "skip" else 2000
+            data = {}
+            max_r = 0
+            max_c = 0
+            for r_idx, row_vals in enumerate(ws_ro.iter_rows(values_only=True), start=1):
+                if r_idx > max_r_cap:
+                    break
+                for c_idx, val in enumerate(row_vals, start=1):
+                    if val is not None and val != "":
+                        data[(r_idx, c_idx)] = val
+                        if r_idx > max_r:
+                            max_r = r_idx
+                        if c_idx > max_c:
+                            max_c = c_idx
+            sheets_dict[s_name] = _CachedSheet(data, max_r, max_c)
+    finally:
+        wb_ro.close()
+        del wb_ro
+        gc.collect()
+    return _CachedWorkbook(sheets_dict)
+
 def load_workbooks_safely(filepath):
-    """優先透過淨化轉換器讀取；若發生例外，自動降級改讀原始檔案"""
+    """先串流讀快取值再載入公式檔，避免兩份完整活頁簿同時駐留記憶體"""
     sanitized_filepath = None
     wb_data = None
     try:
         sanitized_filepath = sanitize_excel_for_openpyxl(filepath)
-        wb_data = openpyxl.load_workbook(sanitized_filepath, data_only=True)
+        wb_data = load_cached_values_streaming(sanitized_filepath)
         wb_formula = openpyxl.load_workbook(sanitized_filepath, data_only=False)
         return wb_data, wb_formula, sanitized_filepath
     except Exception as e:
         print(f"[自動淨化器降級] 改讀原始檔案，原因: {e}")
         if wb_data is not None:
-            try:
-                wb_data.close()
-            except Exception:
-                pass
+            wb_data.close()
         if sanitized_filepath and os.path.exists(sanitized_filepath):
             try:
                 os.remove(sanitized_filepath)
             except Exception:
                 pass
-        wb_data = openpyxl.load_workbook(filepath, data_only=True)
+        wb_data = load_cached_values_streaming(filepath)
         wb_formula = openpyxl.load_workbook(filepath, data_only=False)
         return wb_data, wb_formula, None
 
@@ -263,7 +463,6 @@ def load_workbooks_safely(filepath):
 # ==============================================================================
 
 def to_decimal(val):
-    """將數值或千分位字串精準轉為 Decimal (比照 Excel 15 位有效數字)"""
     if isinstance(val, Decimal):
         return val
     if isinstance(val, bool) or val is None:
@@ -276,7 +475,6 @@ def to_decimal(val):
     return Decimal(s)
 
 def custom_round(value, ndigits=0):
-    """精準十進位標準四捨五入 (Decimal + ROUND_HALF_UP，與 Excel ROUND 一致)"""
     d = value if isinstance(value, Decimal) else to_decimal(value)
     if ndigits <= 0:
         return int(d.quantize(Decimal('1'), rounding=ROUND_HALF_UP))
@@ -298,7 +496,6 @@ def is_pure_number(val):
         return False
 
 def has_decimal_point(val):
-    """判斷儲存格是否含有有效小數點 (排除整數如 340.0 及英文縮寫如 R.C)"""
     if val is None or isinstance(val, (bool, int, datetime.date, datetime.datetime)):
         return False
     if isinstance(val, (float, Decimal)):
@@ -317,7 +514,6 @@ def has_decimal_point(val):
     return bool(re.search(r'\d+\.\d+', s))
 
 def has_cubic_meter(val):
-    """判斷儲存格是否出現立方公尺 (㎥ / m³ / 立方公尺)"""
     if val is None or isinstance(val, (bool, int, float, Decimal, datetime.date, datetime.datetime)):
         return False
     s = str(val)
@@ -330,17 +526,15 @@ def get_cell_value_safe(ws, row, col, merged_ranges):
             return ws.cell(row=min_row, column=min_col).value
     return ws.cell(row=row, column=col).value
 
-def add_cell_error(all_calc_errors, row, col, msg, merged_ranges):
+def add_cell_error(errors_dict, row, col, msg, merged_ranges):
     target_r, target_c = row, col
     for mr in merged_ranges:
         min_col, min_row, max_mr_col, mr_max_row = mr.bounds
         if min_row <= row <= mr_max_row and min_col <= col <= max_mr_col:
             target_r, target_c = min_row, min_col
             break
-    if target_r in all_calc_errors and target_c in all_calc_errors[target_r]:
-        all_calc_errors[target_r][target_c].append(msg)
+    errors_dict.setdefault((target_r, target_c), []).append(msg)
 
-# 安全算術 AST 求值器 (全 Decimal)
 _ALLOWED_BINOPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -369,16 +563,13 @@ def _safe_eval_node(node):
         raise ValueError("包含不合法的運算結構")
 
 def validate_and_eval_dimension_text(raw_val):
-    """檢核純算式字串 (例如 12.58*9.04) 語法是否合理並以 Decimal 求值"""
     if raw_val is None or isinstance(raw_val, (bool, int, float, Decimal)):
         return True, None, ""
     expr = str(raw_val).strip()
     if not expr or expr.startswith("="):
         return True, None, ""
-    # 必須同時包含數字與運算符號才視為待檢核尺寸計算式
     if not (re.search(r'\d', expr) and re.search(r'[\+\-\*\/×÷＋－＊／]', expr)):
         return True, None, ""
-    # 排除日期 (如 115/12/08 或 2026-12-08)、地號 (如 1153-1)、規格文字
     if re.search(r'[A-Za-z\u4e00-\u9fff]', expr):
         return True, None, ""
     if re.match(r'^\d{2,4}[-/]\d{1,2}[-/]\d{1,2}$', expr):
@@ -421,14 +612,7 @@ def validate_and_eval_dimension_text(raw_val):
         return False, None, "計算式語法無法解析"
 
 def verify_generic_excel_formula(wb_data, ws_data, formula_str, cached_val, merged_ranges, sheet_merges_cache):
-    """
-    通用 Excel 公式自動驗算器 (全 Decimal 精準運算，適用於清冊、調查表與建物評點表)：
-    1. 跨工作表直接參照：='調查表'!N21 或 =調查表!N21 (比對數值與文字)
-    2. 區間加總公式：=SUM(A1:A10) / =ROUND(SUM(A1:A10), 0)
-    3. 單格四則運算或 ROUND 公式：=E11*F11*G11 / =ROUND(H11*J11, 0)
-    若遇複雜函式 (IF / VLOOKUP 等) 則安全跳過不誤報。
-    回傳 (is_error: bool, expected_disp: str, err_msg: str, category_label: str)
-    """
+    """通用 Excel 公式自動驗算器 (跨表參照、SUM 加總、四則/ROUND 運算)"""
     if not isinstance(formula_str, str):
         return False, "", "", ""
     f_clean = formula_str.strip()
@@ -437,7 +621,7 @@ def verify_generic_excel_formula(wb_data, ws_data, formula_str, cached_val, merg
 
     body = f_clean[1:].strip()
 
-    # 1. 跨工作表直接參照公式：='工作表名'!$A$1 或 =工作表名!A1
+    # 1. 跨工作表直接參照：='工作表名'!$A$1 或 =工作表名!A1
     cross_m = re.match(r"^(?:'([^']+)'|([^'!+\-*/\(\)\s]+))!\$?([A-Za-z]+)\$?(\d+)$", body)
     if cross_m:
         target_sheet = cross_m.group(1) or cross_m.group(2)
@@ -462,7 +646,7 @@ def verify_generic_excel_formula(wb_data, ws_data, formula_str, cached_val, merg
                     return True, src_s, f"與來源表「{target_sheet}!{t_col_str}{t_row}」文字「{src_s}」不符", f"跨表連結 ({target_sheet}!{t_col_str}{t_row})"
         return False, "", "", ""
 
-    # 2. 處理外層 ROUND(..., n) 或直接 SUM(...)
+    # 2. 外層 ROUND(..., n) 或直接 SUM(...)
     round_ndigits = None
     inner = body
     round_m = re.match(r"^ROUND\((.+),\s*(-?\d+)\)$", body, flags=re.IGNORECASE)
@@ -470,7 +654,7 @@ def verify_generic_excel_formula(wb_data, ws_data, formula_str, cached_val, merg
         inner = round_m.group(1).strip()
         round_ndigits = int(round_m.group(2))
 
-    # 2-A. =SUM(A1:A10) 或 =ROUND(SUM(A1:A10), n)
+    # 2-A. =SUM(A1:A10)
     sum_m = re.match(r"^SUM\(\$?([A-Za-z]+)\$?(\d+):\$?([A-Za-z]+)\$?(\d+)\)$", inner, flags=re.IGNORECASE)
     if sum_m:
         c1 = openpyxl.utils.column_index_from_string(sum_m.group(1).upper())
@@ -492,9 +676,8 @@ def verify_generic_excel_formula(wb_data, ws_data, formula_str, cached_val, merg
                 return True, exp_disp, f"加總公式 {f_clean} 重算結果為 {exp_disp}，與目前數值不符", f"加總驗算 ({f_clean})"
         return False, "", "", ""
 
-    # 2-B. 純同表儲存格四則運算 (不含中文、其他函式或跨表 '!')
+    # 2-B. 純同表儲存格四則運算
     if "!" not in inner and re.fullmatch(r"[A-Za-z0-9\$\.\+\-\*\/\(\)\s]+", inner):
-        # 確保沒有未支援的函數名稱 (例如緊接 '(' 的英文字母)
         if re.search(r"[A-Za-z]+\s*\(", inner):
             return False, "", "", ""
         cell_refs = list(re.finditer(r"\$?([A-Za-z]+)\$?(\d+)", inner))
@@ -503,7 +686,6 @@ def verify_generic_excel_formula(wb_data, ws_data, formula_str, cached_val, merg
 
         replaced = inner
         try:
-            # 由後往前替換儲存格座標為 Decimal 數值字串
             for m in reversed(cell_refs):
                 c_idx = openpyxl.utils.column_index_from_string(m.group(1).upper())
                 r_idx = int(m.group(2))
@@ -531,84 +713,172 @@ def verify_generic_excel_formula(wb_data, ws_data, formula_str, cached_val, merg
     return False, "", "", ""
 
 # ==============================================================================
-# 🧭 【工作表分類、列印範圍與欄寬解析】
+# 🧭 【工作表分類、多段列印範圍交集解析與隱藏欄處理】
 # ==============================================================================
 
 def classify_sheet(sheet_name):
     s = str(sheet_name or "").strip()
+    s_lower = s.lower()
     if s in TAINAN_RULES["skip_exact_names"]:
         return "skip"
-    if any(kw in s for kw in TAINAN_RULES["skip_keywords"]):
+    if any(kw.lower() in s_lower for kw in TAINAN_RULES["skip_keywords"]):
         return "skip"
     if any(kw in s for kw in TAINAN_RULES["rating_keywords"]):
         return "rating"
-    if any(kw in s for kw in TAINAN_RULES["summary_keywords"]):
-        return "summary"
-    return "main"
+    if any(kw in s for kw in TAINAN_RULES["survey_keywords"]):
+        return "survey"
+    return "summary"
 
-def extract_print_area_bounds(print_area):
-    """解析單一或多段列印範圍，回傳 (min_col, max_col, max_row)"""
+def _split_print_area_segments(print_area):
+    """安全切分逗號分隔之多段列印範圍 (避免工作表名稱含單引號或括號干擾)"""
     if not print_area:
-        return None, None, None
+        return []
     if isinstance(print_area, (list, tuple)):
-        areas = [str(a) for a in print_area]
-    elif isinstance(print_area, str):
-        areas = [a.strip() for a in print_area.split(',') if a.strip()]
+        raw_list = [str(a) for a in print_area if a]
     else:
-        return None, None, None
+        raw_list = [str(print_area)]
 
-    min_c, max_c, max_r = None, None, None
-    for area in areas:
-        part = area.split('!')[-1]
-        tokens = part.split(':')
-        coords = [tokens[0], tokens[1]] if len(tokens) >= 2 else [tokens[0]]
-        for coord in coords:
-            c_m = re.search(r'([A-Za-z]+)', coord.replace('$', ''))
-            r_m = re.search(r'(\d+)', coord)
-            if c_m:
-                c_idx = openpyxl.utils.column_index_from_string(c_m.group(1).upper())
-                min_c = c_idx if min_c is None else min(min_c, c_idx)
-                max_c = c_idx if max_c is None else max(max_c, c_idx)
-            if r_m:
-                r_idx = int(r_m.group(1))
-                max_r = r_idx if max_r is None else max(max_r, r_idx)
-    return min_c, max_c, max_r
+    segments = []
+    for raw in raw_list:
+        buf = []
+        in_quotes = False
+        for ch in raw:
+            if ch == "'":
+                in_quotes = not in_quotes
+                buf.append(ch)
+            elif ch == "," and not in_quotes:
+                seg = "".join(buf).strip()
+                if seg:
+                    segments.append(seg)
+                buf = []
+            else:
+                buf.append(ch)
+        seg = "".join(buf).strip()
+        if seg:
+            segments.append(seg)
+    return segments
 
-def resolve_sheet_bounds(ws_data, configured_cols, min_rows_floor=0):
-    """依據列印範圍或實際有值區域，自動決定顯示欄位清單與最大列數"""
-    print_area = ws_data.print_area
-    print_area_str = str(print_area) if print_area else "未設定"
-    pa_min_c, pa_max_c, pa_max_r = extract_print_area_bounds(print_area)
+def parse_print_area_rects(print_area, fallback_max_row):
+    """解析工作表列印範圍，回傳 [(min_col, min_row, max_col, max_row), ...]"""
+    rects = []
+    for seg in _split_print_area_segments(print_area):
+        ref = seg.split("!")[-1].replace("$", "").strip()
+        # 標準區間如 B23:Q52 或單格 B23
+        m = re.match(r"^([A-Za-z]+)(\d+)(?::([A-Za-z]+)(\d+))?$", ref)
+        if m:
+            c1 = openpyxl.utils.column_index_from_string(m.group(1).upper())
+            r1 = int(m.group(2))
+            c2 = openpyxl.utils.column_index_from_string(m.group(3).upper()) if m.group(3) else c1
+            r2 = int(m.group(4)) if m.group(4) else r1
+            rects.append((min(c1, c2), min(r1, r2), max(c1, c2), max(r1, r2)))
+            continue
+        # 整欄區間如 B:X
+        m_col = re.match(r"^([A-Za-z]+):([A-Za-z]+)$", ref)
+        if m_col:
+            c1 = openpyxl.utils.column_index_from_string(m_col.group(1).upper())
+            c2 = openpyxl.utils.column_index_from_string(m_col.group(2).upper())
+            rects.append((min(c1, c2), 1, max(c1, c2), max(fallback_max_row, 1)))
+    return rects
 
-    excess_rows = False
+def get_hidden_cols(ws_formula):
+    """取得工作表中在 Excel 已設為隱藏的欄位編號集合"""
+    hidden = set()
+    for key, dim in ws_formula.column_dimensions.items():
+        if not dim.hidden:
+            continue
+        try:
+            start_c = dim.min if dim.min is not None else openpyxl.utils.column_index_from_string(str(key))
+            end_c = dim.max if dim.max is not None else start_c
+            for c_idx in range(start_c, end_c + 1):
+                hidden.add(c_idx)
+        except Exception:
+            continue
+    return hidden
+
+def resolve_section_ranges(section_defs, pa_rects, ws_data_max_row, hidden_cols):
+    """
+    將各表設定的區塊與實際列印範圍做精準交集：
+    - 若區塊 require_print_area=True，未與任何列印範圍重疊則自動略過不校對、不顯示。
+    - 自動套用 min_row_floor (例如各式調查表強制從第 7 列開始，忽略第 1~6 列)。
+    """
+    resolved = []
     default_max_r = TAINAN_RULES["default_max_row"]
-    if pa_max_r:
-        max_row = max(pa_max_r, min_rows_floor)
-    else:
-        max_row = max(min(ws_data.max_row, default_max_r), min_rows_floor)
-        excess_rows = ws_data.max_row > default_max_r
+    exclude_hidden = TAINAN_RULES["exclude_excel_hidden_cols"]
+    has_any_excess = False
 
-    if configured_cols:
-        visible_cols = list(configured_cols)
-    elif pa_min_c and pa_max_c:
-        capped_max_c = min(pa_max_c, 26)
-        visible_cols = list(range(pa_min_c, capped_max_c + 1))
-    else:
-        actual_max_c = min(max(ws_data.max_column, 1), TAINAN_RULES["default_max_col"])
-        visible_cols = list(range(1, actual_max_c + 1))
+    for sec in section_defs:
+        s_min_c = openpyxl.utils.column_index_from_string(sec["start_col"].upper())
+        s_max_c = openpyxl.utils.column_index_from_string(sec["end_col"].upper())
+        req_pa = sec.get("require_print_area", False)
+        min_r_floor = sec.get("min_row_floor", 1)
 
-    return visible_cols, max_row, print_area_str, excess_rows
+        if pa_rects:
+            # 尋找與此區塊水平重疊的所有列印範圍矩形
+            row_set = set()
+            col_set = set()
+            for (rc1, rr1, rc2, rr2) in pa_rects:
+                ov_c1 = max(rc1, s_min_c)
+                ov_c2 = min(rc2, s_max_c)
+                if ov_c1 <= ov_c2:
+                    ov_r1 = max(rr1, min_r_floor)
+                    if ov_r1 <= rr2:
+                        col_set.update(range(ov_c1, ov_c2 + 1))
+                        row_set.update(range(ov_r1, rr2 + 1))
 
-def check_column_widths(ws, visible_cols, preset_widths):
+            if not row_set or not col_set:
+                # 列印範圍未涵蓋此區塊：若為必要列印區則跳過
+                if req_pa:
+                    continue
+                # 針對非強制區塊（如清冊 B~X、評點表 B~Q），若列印範圍完全未落在該區則仍略過以免顯示無關區
+                continue
+
+            # 為了保持表格結構整齊，若該區塊在列印範圍內，顯示區塊內有被涵蓋之連續欄位
+            vis_cols = sorted(col_set)
+            rows_list = sorted(row_set)
+        else:
+            # 工作表完全未設定列印範圍
+            if req_pa:
+                continue
+            max_r = min(max(ws_data_max_row, min_r_floor), default_max_r)
+            if ws_data_max_row > default_max_r:
+                has_any_excess = True
+            vis_cols = list(range(s_min_c, s_max_c + 1))
+            rows_list = list(range(min_r_floor, max_r + 1))
+
+        explicit_excl = {
+            openpyxl.utils.column_index_from_string(c.upper())
+            for c in sec.get("exclude_cols", ())
+        }
+        if explicit_excl:
+            vis_cols = [c for c in vis_cols if c not in explicit_excl]
+
+        if exclude_hidden:
+            filtered_cols = [c for c in vis_cols if c not in hidden_cols]
+            if filtered_cols:
+                vis_cols = filtered_cols
+
+        if vis_cols and rows_list:
+            resolved.append({
+                "title": sec["title"],
+                "start_col_letter": sec["start_col"].upper(),
+                "end_col_letter": sec["end_col"].upper(),
+                "visible_cols": vis_cols,
+                "rows": rows_list,
+                "min_row_floor": min_r_floor,
+            })
+
+    return resolved, has_any_excess
+
+def check_column_widths(ws_formula, visible_cols, preset_widths):
     offset = TAINAN_RULES["col_width_xml_offset"]
     tol = TAINAN_RULES["col_width_tolerance"]
     enabled = TAINAN_RULES["enable_col_width_check"] and bool(preset_widths)
 
-    default_xml_w = ws.sheet_format.defaultColWidth
+    default_xml_w = ws_formula.sheet_format.defaultColWidth
     default_xml_w = float(default_xml_w) if default_xml_w is not None else (8.38 + offset)
     raw_xml_widths = {c: default_xml_w for c in visible_cols}
 
-    for key, dim in ws.column_dimensions.items():
+    for key, dim in ws_formula.column_dimensions.items():
         if dim.width is None:
             continue
         try:
@@ -723,14 +993,14 @@ def format_cell_display(val):
     return s[:9] + '..' if len(s) > 9 else s
 
 # ==============================================================================
-# 🎨 【前端 HTML 模板 (承襲屏東寬版面＋三表分色視覺化架構)】
+# 🎨 【前端 HTML 模板 (多區塊分區視覺化 + 寬版面 98% + 215px 右側面板)】
 # ==============================================================================
 HTML_TEMPLATE = """
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <title>台南水利建物清冊／調查表／評點表 - 智能視覺化校對系統</title>
+    <title>台南水利清冊／評點表／各式調查表 - 智能視覺化校對系統</title>
     <style>
         body { font-family: '微軟正黑體', sans-serif; background-color: #f4f7f6; margin: 0; padding: 14px 16px; color: #333; scroll-behavior: smooth; }
         .header-title { text-align: center; color: #2c3e50; margin: 4px 0 16px 0; font-size: 22px; }
@@ -757,6 +1027,7 @@ HTML_TEMPLATE = """
         #noErrorSheetsBanner { display: none; background: #e9f7ef; color: #1e8449; border: 1px solid #a9dfbf; padding: 14px 18px; border-radius: 6px; font-weight: bold; margin-bottom: 16px; text-align: center; }
 
         .skipped-info { background: #f2f4f6; border-left: 4px solid #7f8c8d; padding: 8px 14px; border-radius: 5px; font-size: 12px; color: #555; margin-bottom: 16px; }
+        .empty-section-info { background: #f4f6f7; border-left: 4px solid #95a5a6; padding: 10px 14px; border-radius: 5px; font-size: 13px; color: #566573; margin-top: 8px; }
         .success { color: #27ae60; font-weight: bold; background: #e9f7ef; padding: 10px 14px; border-radius: 5px; }
         
         .correction-panel { background: #fff3cd; border-left: 6px solid #ffc107; padding: 14px 18px; border-radius: 6px; margin-bottom: 18px; }
@@ -764,6 +1035,15 @@ HTML_TEMPLATE = """
         .correction-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 4px; overflow: hidden; }
         .correction-table th, .correction-table td { padding: 8px 10px; border: 1px solid #ffeeba; text-align: center; font-size: 13px; }
         .correction-table th { background: #ffe8a1; color: #856404; }
+
+        /* 區塊標題 */
+        .section-block { margin-top: 16px; margin-bottom: 18px; }
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+            background: #eef4f8; border-left: 5px solid #2980b9; padding: 8px 12px; border-radius: 4px;
+            font-size: 14px; font-weight: bold; color: #2c3e50; margin-bottom: 8px;
+        }
+        .section-header-sub { font-size: 12px; font-weight: normal; color: #566573; }
 
         /* 結構與欄寬探測器 */
         .inspector-box { background: #eef6ff; border: 1px solid #b8daff; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; }
@@ -791,10 +1071,10 @@ HTML_TEMPLATE = """
         .history-time { font-size: 11px; color: #7f8c8d; }
         
         /* 視覺化 Excel 網格 */
-        .map-container { overflow-x: auto; border-radius: 8px; border: 1px solid #ddd; margin-top: 12px; }
-        .excel-map { border-collapse: collapse; width: 100%; table-layout: fixed; background: #fff; min-width: 780px; }
+        .map-container { overflow-x: auto; border-radius: 8px; border: 1px solid #ddd; }
+        .excel-map { border-collapse: collapse; width: 100%; table-layout: fixed; background: #fff; min-width: 760px; }
         .excel-map th { background-color: #ecf0f1; border: 1px solid #bdc3c7; font-size: 12px; padding: 6px 4px; position: sticky; top: 0; z-index: 2; }
-        .excel-map th.row-num { width: 34px; }
+        .excel-map th.row-num { width: 36px; }
         .excel-map th.col-width-error { background-color: #fadbd8 !important; color: #c0392b !important; border: 2px solid #e74c3c !important; cursor: help; }
         .excel-map th.col-width-error:hover { z-index: 25; }
         .excel-map th.col-width-error:hover .tooltip { opacity: 1; visibility: visible; }
@@ -825,12 +1105,13 @@ HTML_TEMPLATE = """
         .sheet-container { border: 2px solid #e0e0e0; border-radius: 8px; padding: 18px; margin-bottom: 28px; background: #fafbfc; }
         .sheet-container.sheet-summary { border-color: #f5cba7; background: #fefaf5; }
         .sheet-container.sheet-rating { border-color: #a9cce3; background: #f7fbfe; }
+        .sheet-container.sheet-survey { border-color: #a9dfbf; background: #f7fcf9; }
         .sheet-title { margin-top: 0; color: #34495e; border-bottom: 2px solid #bdc3c7; padding: 10px; border-radius: 4px; transition: 0.2s; scroll-margin-top: 20px; cursor: pointer; display: flex; justify-content: space-between; font-size: 16px; }
         .sheet-title:hover { background-color: #e2e8f0; }
         .type-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-right: 6px; vertical-align: middle; }
         .tag-summary { background: #fdebd0; color: #b9770e; }
-        .tag-main { background: #d5f5e3; color: #1e8449; }
         .tag-rating { background: #d6eaf8; color: #1b4f72; }
+        .tag-survey { background: #d5f5e3; color: #1e8449; }
 
         .meta-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: 12px; }
         .badge { background: #eef2f7; color: #34495e; padding: 4px 10px; border-radius: 12px; border: 1px solid #d5dde5; }
@@ -839,7 +1120,7 @@ HTML_TEMPLATE = """
     </style>
 </head>
 <body id="pageTop">
-    <h2 class="header-title">🌊 台南水利建物清冊／調查表／評點表 - 智能視覺化校對系統</h2>
+    <h2 class="header-title">🌊 台南水利清冊／評點表／各式調查表 - 智能視覺化校對系統</h2>
 
     <div class="layout-container">
         <div class="main-content">
@@ -855,7 +1136,7 @@ HTML_TEMPLATE = """
             <!-- 載入動畫區塊 -->
             <div id="loadingOverlay">
                 <div class="spinner"></div>
-                <h3 style="color: #2980b9;">清冊、調查表與建物評點表正在背景解析與公式驗算中，請稍候... (<span id="progressText">0%</span>)</h3>
+                <h3 style="color: #2980b9;">清冊、評點表與各式調查表正在背景低記憶體解析與驗算中，請稍候... (<span id="progressText">0%</span>)</h3>
                 <div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
                 <p style="color: #e74c3c; font-weight: bold; font-size: 11pt;">⚠️ 若工作表數量龐大，可能需要數分鐘處理，請勿關閉或重新整理網頁！</p>
                 <p id="currentSheetText" style="color: #7f8c8d; font-size: 13px;"></p>
@@ -893,7 +1174,7 @@ HTML_TEMPLATE = """
                             {% elif s_data.sheet_type == 'rating' %}
                                 <span class="type-tag tag-rating">建物評點表</span>
                             {% else %}
-                                <span class="type-tag tag-main">調查表</span>
+                                <span class="type-tag tag-survey">各式調查表</span>
                             {% endif %}
                             {{ sheet_name }} (列印範圍：{{ s_data.print_area_str }})
                         </span>
@@ -908,19 +1189,21 @@ HTML_TEMPLATE = """
                             {% endfor %}
                         </div>
 
-                        <!-- 結構與欄寬探測器 (方便鎖定台南水利範本確切欄位與標準寬度) -->
+                        {% if s_data.sections %}
+                        <!-- 結構與欄寬探測器 -->
                         <div class="inspector-box">
                             <button type="button" class="inspector-toggle" onclick="toggleInspector('{{ s_idx }}')">
                                 🔍 展開/收合「{{ sheet_name }}」欄寬、座標、字體與原始公式探測表 (共 {{ s_data.structure_info|length }} 格)
                             </button>
                             <div class="inspector-content" id="inspector-{{ s_idx }}">
-                                <p style="margin:0 0 6px 0; font-weight:bold; color:#2c3e50;">📏 本表各欄寬度對照 (偏移補償：{{ offset_val }}、容許誤差：±{{ tol_val }})</p>
+                                <p style="margin:0 0 6px 0; font-weight:bold; color:#2c3e50;">📏 本表已啟用區塊各欄寬度對照 (偏移補償：{{ offset_val }}、容許誤差：±{{ tol_val }})</p>
                                 <table class="inspector-table">
                                     <tr>
-                                        <th>欄位</th><th>Excel 換算欄寬</th><th>XML 原始值</th><th>預設標準</th><th>狀態</th>
+                                        <th>區塊</th><th>欄位</th><th>Excel 換算欄寬</th><th>XML 原始值</th><th>預設標準</th><th>狀態</th>
                                     </tr>
                                     {% for cw in s_data.col_width_inspector %}
                                     <tr>
+                                        <td>{{ cw.section }}</td>
                                         <td><strong>{{ cw.col }} 欄</strong></td>
                                         <td>{{ cw.est_display }}</td>
                                         <td style="color:#7f8c8d;">{{ cw.raw_xml }}</td>
@@ -939,10 +1222,11 @@ HTML_TEMPLATE = """
                                 <p style="margin:8px 0 6px 0; font-weight:bold; color:#2c3e50;">📋 儲存格座標、數值、原始公式與字體</p>
                                 <table class="inspector-table">
                                     <tr>
-                                        <th>座標</th><th>顯示數值</th><th>原始公式 / 內容</th><th>字體</th><th>合併範圍</th>
+                                        <th>區塊</th><th>座標</th><th>顯示數值</th><th>原始公式 / 內容</th><th>字體</th><th>合併範圍</th>
                                     </tr>
                                     {% for item in s_data.structure_info %}
                                     <tr>
+                                        <td>{{ item.section }}</td>
                                         <td><strong>{{ item.coord }}</strong></td>
                                         <td>{{ item.val }}</td>
                                         <td style="color:#2980b9; font-family:monospace;">{{ item.formula }}</td>
@@ -955,17 +1239,17 @@ HTML_TEMPLATE = """
                         </div>
 
                         {% if s_data.excess_rows %}
-                            <p style="color: #c0392b; font-weight: bold; background: #fadbd8; padding: 10px; border-radius: 5px; font-size: 11pt;">⚠️ 注意事項：本工作表未設定列印範圍且資料超過 {{ s_data.max_row }} 列，系統僅校對前 {{ s_data.max_row }} 列。</p>
+                            <p style="color: #c0392b; font-weight: bold; background: #fadbd8; padding: 10px; border-radius: 5px; font-size: 11pt;">⚠️ 注意事項：本工作表未設定列印範圍且資料超過預設列數上限，系統僅校對前 {{ default_max_row }} 列。</p>
                         {% endif %}
 
                         {% if s_data.correction_list %}
                         <div class="correction-panel">
                             <h4>⚠️ 發現「跨表連結 / 加總公式 / 算式驗算」與系統校驗不符：</h4>
                             <table class="correction-table">
-                                <tr><th>位置</th><th>檢核項目</th><th>上傳檔案數值</th><th>系統校驗正確數值</th></tr>
+                                <tr><th>區塊 / 位置</th><th>檢核項目</th><th>上傳檔案數值</th><th>系統校驗正確數值</th></tr>
                                 {% for c in s_data.correction_list %}
                                 <tr>
-                                    <td>第 {{ c.row }} 列 ({{ c.coord }})</td>
+                                    <td>{{ c.section }}｜第 {{ c.row }} 列 ({{ c.coord }})</td>
                                     <td>{{ c.type }}</td>
                                     <td style="color:#c0392b; text-decoration: line-through;">{{ c.original }}</td>
                                     <td style="color:#27ae60; font-weight:bold; font-size:15px;">{{ c.correct }}</td>
@@ -976,42 +1260,62 @@ HTML_TEMPLATE = """
                         {% endif %}
                         
                         {% if not has_err %}
-                            <p class="success">✅ 完美！本工作表目前所有自動公式、跨表參照與格式檢核皆無異常。</p>
+                            <p class="success">✅ 完美！本工作表所有已納入列印範圍的區塊，公式與格式檢核皆無異常。</p>
                         {% else %}
                             <p style="margin-bottom:8px;">💡 滑鼠移至<span style="color:#c0392b; font-weight:bold;">紅色欄名／紅色格子</span>查看錯誤，<span style="color:#e65100; font-weight:bold;">淺橘色格子</span>為小數點／㎥／字體提醒（共 {{ s_data.error_list|length }} 處異常）。</p>
                         {% endif %}
 
-                        <!-- 視覺化圖面 -->
-                        <div class="map-container">
-                            <table class="excel-map">
-                                <tr>
-                                    <th class="row-num"></th>
-                                    {% for c in s_data.visible_cols %}
-                                        {% set cw = s_data.col_width_status.get(c, {'is_error': False, 'error': ''}) %}
-                                        <th class="{% if cw.is_error %}col-width-error{% endif %}">
-                                            {{ get_col_letter(c) }}{% if cw.is_error %} ⚠️{% endif %}
-                                            {% if cw.is_error %}
-                                                <div class="tooltip">{{ cw.error }}</div>
-                                            {% endif %}
-                                        </th>
+                        <!-- 分區塊渲染視覺化圖面 -->
+                        {% for sec in s_data.sections %}
+                        <div class="section-block">
+                            <div class="section-header">
+                                <span>📌 {{ sec.title }}（{{ sec.col_range_str }}｜{{ sec.row_range_str }}）</span>
+                                <span class="section-header-sub">
+                                    {% if sec.error_count == 0 %}
+                                        <span style="color:#27ae60; font-weight:bold;">✅ 本區塊無異常</span>
+                                    {% else %}
+                                        <span style="color:#c0392b; font-weight:bold;">❌ 異常 {{ sec.error_count }} 處</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="map-container">
+                                <table class="excel-map">
+                                    <tr>
+                                        <th class="row-num"></th>
+                                        {% for c in sec.visible_cols %}
+                                            {% set cw = sec.col_width_status.get(c, {'is_error': False, 'error': ''}) %}
+                                            <th class="{% if cw.is_error %}col-width-error{% endif %}">
+                                                {{ get_col_letter(c) }}{% if cw.is_error %} ⚠️{% endif %}
+                                                {% if cw.is_error %}
+                                                    <div class="tooltip">{{ cw.error }}</div>
+                                                {% endif %}
+                                            </th>
+                                        {% endfor %}
+                                    </tr>
+                                    {% for r in sec.rows %}
+                                    <tr>
+                                        <th class="row-num">{{ r }}</th>
+                                        {% for c in sec.visible_cols %}
+                                            {% set cell = sec.map_data.get((r, c), {'status': 'empty', 'text': '', 'error': ''}) %}
+                                            <td class="{% if cell.status == 'special' %}special-warning{% else %}cell-{{ cell.status }}{% endif %}">
+                                                {{ cell.text }}
+                                                {% if cell.status in ('error', 'special', 'warning') %}
+                                                    <div class="tooltip">{{ cell.error }}</div>
+                                                {% endif %}
+                                            </td>
+                                        {% endfor %}
+                                    </tr>
                                     {% endfor %}
-                                </tr>
-                                {% for r in range(1, s_data.max_row + 1) %}
-                                <tr>
-                                    <th class="row-num">{{ r }}</th>
-                                    {% for c in s_data.visible_cols %}
-                                        {% set cell = s_data.map_data.get((r, c), {'status': 'empty', 'text': '', 'error': ''}) %}
-                                        <td class="{% if cell.status == 'special' %}special-warning{% else %}cell-{{ cell.status }}{% endif %}">
-                                            {{ cell.text }}
-                                            {% if cell.status in ('error', 'special', 'warning') %}
-                                                <div class="tooltip">{{ cell.error }}</div>
-                                            {% endif %}
-                                        </td>
-                                    {% endfor %}
-                                </tr>
-                                {% endfor %}
-                            </table>
+                                </table>
+                            </div>
                         </div>
+                        {% endfor %}
+
+                        {% else %}
+                        <div class="empty-section-info">
+                            ℹ️ 本工作表未設定列印範圍，或列印範圍未涵蓋任何須校對之區塊，依規定略過校對與顯示。
+                        </div>
+                        {% endif %}
 
                     </div>
                 </div>
@@ -1038,8 +1342,10 @@ HTML_TEMPLATE = """
                         <ul style="margin: 6px 0 0 0; padding-left: 16px; font-size: 12px; color: #555;">
                             {% for s_name, s_data in hist.sheets.items() %}
                                 <li onclick="window.location.href='/?id={{ uid }}#sheet-{{ loop.index }}'" style="cursor: pointer; padding: 2px 0; text-decoration: underline;">
-                                    {% if s_data.sheet_type == 'summary' %}[清]{% elif s_data.sheet_type == 'rating' %}[評]{% endif %}{{ s_name }} 
-                                    {% if s_data.error_list|length == 0 and not s_data.correction_list and not s_data.col_width_error_list %}
+                                    {% if s_data.sheet_type == 'summary' %}[清]{% elif s_data.sheet_type == 'rating' %}[評]{% else %}[調]{% endif %}{{ s_name }} 
+                                    {% if not s_data.sections %}
+                                        <span style="color: #7f8c8d;">(略)</span>
+                                    {% elif s_data.error_list|length == 0 and not s_data.correction_list and not s_data.col_width_error_list %}
                                         <span style="color: #27ae60; font-weight: bold;">(✅)</span>
                                     {% else %}
                                         <span style="color: #c0392b; font-weight: bold;">(❌ {{ s_data.error_list|length }})</span>
@@ -1185,214 +1491,245 @@ HTML_TEMPLATE = """
 """
 
 # ==============================================================================
-# 🧩 【三表通用視覺化渲染與公式驗算引擎】
-# 支援：清冊 (summary) / 調查表 (main) / 建物評點表 (rating)
+# 🧩 【多區塊視覺化渲染與公式驗算引擎】
 # ==============================================================================
 def process_sheet_unified(
     sheet_type, sheet_name, wb_data, ws_data, ws_formula,
     sheet_merges_cache, rating_db_entries, db_source_label
 ):
     if sheet_type == "summary":
-        cfg_cols = TAINAN_RULES["summary_visible_cols"]
+        section_defs = SUMMARY_SECTIONS
         preset_widths = PRESET_SUMMARY_WIDTHS
-        min_rows_floor = 0
     elif sheet_type == "rating":
-        cfg_cols = TAINAN_RULES["rating_visible_cols"]
+        section_defs = RATING_SECTIONS
         preset_widths = PRESET_RATING_WIDTHS
-        min_rows_floor = 38
     else:
-        cfg_cols = TAINAN_RULES["main_visible_cols"]
-        preset_widths = PRESET_MAIN_WIDTHS
-        min_rows_floor = 0
+        section_defs = SURVEY_SECTIONS
+        preset_widths = PRESET_SURVEY_WIDTHS
 
-    visible_cols, max_row, print_area_str, excess_rows = resolve_sheet_bounds(
-        ws_data, cfg_cols, min_rows_floor=min_rows_floor
-    )
+    print_area = ws_formula.print_area
+    print_area_str = str(print_area) if print_area else "未設定"
+    pa_rects = parse_print_area_rects(print_area, fallback_max_row=ws_data.max_row)
+    hidden_cols = get_hidden_cols(ws_formula)
     merged_ranges = sheet_merges_cache.get(sheet_name, [])
+
+    resolved_sections, excess_rows = resolve_section_ranges(
+        section_defs, pa_rects, ws_data.max_row, hidden_cols
+    )
 
     error_list = []
     correction_list = []
-    map_data = {}
+    col_width_error_list = []
+    col_width_inspector = []
     structure_info = []
-
-    col_width_status, col_width_error_list, col_width_inspector = check_column_widths(
-        ws_formula, visible_cols, preset_widths
-    )
-    for cw_err in col_width_error_list:
-        error_list.append(f"❌ {cw_err['msg']}")
-
-    max_col_num = max(visible_cols) if visible_cols else 20
-    all_calc_errors = {r: {c: [] for c in range(1, max_col_num + 1)} for r in range(1, max_row + 1)}
+    rendered_sections = []
 
     formula_checked_count = 0
     cross_link_count = 0
 
-    # 1. 逐格執行公式驗算 (跨表參照、SUM 加總、四則/ROUND 計算、純算式語法檢查)
-    for row in range(1, max_row + 1):
-        for col in visible_cols:
-            cell_f = ws_formula.cell(row=row, column=col)
-            cell_d = ws_data.cell(row=row, column=col)
-            coord = cell_f.coordinate
-            f_val = cell_f.value
-            d_val = cell_d.value
+    for sec in resolved_sections:
+        sec_title = sec["title"]
+        visible_cols = sec["visible_cols"]
+        rows_list = sec["rows"]
 
-            # (A) Excel 公式驗算
-            if isinstance(f_val, str) and f_val.strip().startswith("="):
-                formula_checked_count += 1
-                if "!" in f_val:
-                    cross_link_count += 1
-                is_err, exp_disp, err_msg, err_type = verify_generic_excel_formula(
-                    wb_data, ws_data, f_val, d_val, merged_ranges, sheet_merges_cache
-                )
-                if is_err:
-                    add_cell_error(all_calc_errors, row, col, err_msg, merged_ranges)
-                    correction_list.append({
-                        "row": row,
+        cw_status, cw_errs, cw_insp = check_column_widths(ws_formula, visible_cols, preset_widths)
+        for cw_e in cw_errs:
+            error_list.append(f"❌ [{sec_title}] {cw_e['msg']}")
+            col_width_error_list.append(cw_e)
+        for item in cw_insp:
+            item["section"] = sec_title
+            col_width_inspector.append(item)
+
+        # 使用稀疏字典存放錯誤，降低大欄數工作表記憶體消耗
+        sec_calc_errors = {}
+        sec_map_data = {}
+        sec_err_count = len(cw_errs)
+
+        # 1. 區塊內逐格公式與尺寸算式驗算
+        for row in rows_list:
+            for col in visible_cols:
+                cell_f = ws_formula.cell(row=row, column=col)
+                cell_d = ws_data.cell(row=row, column=col)
+                coord = cell_f.coordinate
+                f_val = cell_f.value
+                d_val = cell_d.value
+
+                if isinstance(f_val, str) and f_val.strip().startswith("="):
+                    formula_checked_count += 1
+                    if "!" in f_val:
+                        cross_link_count += 1
+                    is_err, exp_disp, err_msg, err_type = verify_generic_excel_formula(
+                        wb_data, ws_data, f_val, d_val, merged_ranges, sheet_merges_cache
+                    )
+                    if is_err:
+                        add_cell_error(sec_calc_errors, row, col, err_msg, merged_ranges)
+                        correction_list.append({
+                            "section": sec_title,
+                            "row": row,
+                            "coord": coord,
+                            "type": err_type,
+                            "original": format_cell_display(d_val) or "(空)",
+                            "correct": exp_disp,
+                        })
+
+                if isinstance(d_val, str):
+                    dim_ok, _, dim_err = validate_and_eval_dimension_text(d_val)
+                    if not dim_ok:
+                        add_cell_error(sec_calc_errors, row, col, dim_err, merged_ranges)
+
+        # 2. 組合區塊視覺化網格與結構探測表
+        for row in rows_list:
+            for col in visible_cols:
+                cell_f = ws_formula.cell(row=row, column=col)
+                cell_d = ws_data.cell(row=row, column=col)
+                coord = cell_f.coordinate
+
+                is_phantom = False
+                merge_range_str = "無"
+                for mr in merged_ranges:
+                    min_col, min_row, max_mr_col, mr_max_row = mr.bounds
+                    if min_row <= row <= mr_max_row and min_col <= col <= max_mr_col:
+                        if row == min_row and col == min_col:
+                            merge_range_str = str(mr)
+                        else:
+                            is_phantom = True
+                        break
+
+                errors = sec_calc_errors.get((row, col), []).copy()
+
+                if is_phantom:
+                    if errors:
+                        err_msg = "\n".join(errors) if len(errors) > 1 else errors[0]
+                        sec_map_data[(row, col)] = {'status': 'error', 'text': '(合併)', 'error': err_msg}
+                        error_list.append(f"❌ [{sec_title}] {coord}: {'、'.join(errors)}")
+                        sec_err_count += 1
+                    else:
+                        sec_map_data[(row, col)] = {'status': 'empty', 'text': ''}
+                    continue
+
+                raw_src = cell_d.value if cell_d.value is not None else cell_f.value
+                is_blank = (raw_src is None) or (str(raw_src).strip() == "")
+
+                if is_blank:
+                    if errors:
+                        err_msg = "\n".join(errors) if len(errors) > 1 else errors[0]
+                        sec_map_data[(row, col)] = {'status': 'error', 'text': '(空)', 'error': err_msg}
+                        error_list.append(f"❌ [{sec_title}] {coord}: {'、'.join(errors)}")
+                        sec_err_count += 1
+                    else:
+                        sec_map_data[(row, col)] = {'status': 'empty', 'text': ''}
+                    continue
+
+                font_size = cell_f.font.size if cell_f.font else None
+                val_display = format_cell_display(raw_src)
+                formula_str = str(cell_f.value if cell_f.value is not None else "").strip()
+
+                if len(structure_info) < 350:
+                    structure_info.append({
+                        "section": sec_title,
                         "coord": coord,
-                        "type": err_type,
-                        "original": format_cell_display(d_val) or "(空)",
-                        "correct": exp_disp,
+                        "val": str(cell_d.value if cell_d.value is not None else "")[:28],
+                        "formula": formula_str[:42],
+                        "font_size": font_size,
+                        "merge_info": merge_range_str,
                     })
 
-            # (B) 調查表與建物評點表：純算式文字 (例如尺寸欄 12.5*4.2) 合理性檢查
-            if sheet_type in ("main", "rating") and isinstance(d_val, str):
-                dim_ok, _, dim_err = validate_and_eval_dimension_text(d_val)
-                if not dim_ok:
-                    add_cell_error(all_calc_errors, row, col, dim_err, merged_ranges)
+                # 淺橘色提醒判定
+                warn_reasons = []
+                # 評點表 T~AB 標示紀錄區含小數點提醒
+                if sheet_type == "rating" and sec_title == "建物標示調查紀錄":
+                    dec_src = cell_d.value if cell_d.value is not None else (
+                        cell_f.value if not formula_str.startswith("=") else None
+                    )
+                    if has_decimal_point(dec_src):
+                        warn_reasons.append("含有小數點")
 
-            # (C) 調查表：若已於 TAINAN_BUILDING_DB 建立標準單價，自動比對項目名稱
-            if sheet_type == "main" and TAINAN_BUILDING_DB and isinstance(d_val, str):
-                clean_txt = d_val.replace('\n', '').replace('\r', '').strip()
-                if (clean_txt, "") in TAINAN_BUILDING_DB:
-                    # 預留接口：待確認台南調查表「單價欄」與「單位欄」確切欄位代號後即可精準對應
-                    pass
+                # 立方公尺 (㎥) 淺橘色提醒
+                if has_cubic_meter(raw_src):
+                    warn_reasons.append("㎥ (立方公尺)")
 
-    # 2. 組合視覺化網格與結構探測表
-    for row in range(1, max_row + 1):
-        for col in visible_cols:
-            cell_f = ws_formula.cell(row=row, column=col)
-            cell_d = ws_data.cell(row=row, column=col)
-            coord = cell_f.coordinate
+                if TAINAN_RULES["enable_font_check"]:
+                    expected_fs = TAINAN_RULES["default_font_size"]
+                    if font_size is None or abs(float(font_size) - expected_fs) > 0.01:
+                        curr_fs = f"{float(font_size):g}pt" if font_size is not None else "未設定"
+                        warn_reasons.append(f"字體應為 {expected_fs:g}pt (目前 {curr_fs})")
 
-            is_phantom = False
-            merge_range_str = "無"
-            for mr in merged_ranges:
-                min_col, min_row, max_mr_col, mr_max_row = mr.bounds
-                if min_row <= row <= mr_max_row and min_col <= col <= max_mr_col:
-                    if row == min_row and col == min_col:
-                        merge_range_str = str(mr)
-                    else:
-                        is_phantom = True
-                    break
-
-            errors = all_calc_errors[row][col].copy()
-
-            if is_phantom:
                 if errors:
-                    err_msg = "、".join(errors)
-                    map_data[(row, col)] = {'status': 'error', 'text': '(合併)', 'error': err_msg}
-                    error_list.append(f"❌ {coord}: {err_msg}")
+                    for w in warn_reasons:
+                        errors.append("㎥" if w.startswith("㎥") else w)
+                    err_msg = "\n".join(errors) if len(errors) > 1 else errors[0]
+                    sec_map_data[(row, col)] = {'status': 'error', 'text': val_display, 'error': err_msg}
+                    error_list.append(f"❌ [{sec_title}] {coord}: {'、'.join(errors)}")
+                    sec_err_count += 1
+                elif warn_reasons:
+                    sec_map_data[(row, col)] = {
+                        'status': 'warning',
+                        'text': val_display,
+                        'error': "提醒：" + "、".join(warn_reasons)
+                    }
                 else:
-                    map_data[(row, col)] = {'status': 'empty', 'text': ''}
-                continue
+                    sec_map_data[(row, col)] = {'status': 'valid', 'text': val_display}
 
-            raw_src = cell_d.value if cell_d.value is not None else cell_f.value
-            is_blank = (raw_src is None) or (str(raw_src).strip() == "")
-
-            if is_blank:
-                if errors:
-                    err_msg = "、".join(errors)
-                    map_data[(row, col)] = {'status': 'error', 'text': '(空)', 'error': err_msg}
-                    error_list.append(f"❌ {coord}: {err_msg}")
-                else:
-                    map_data[(row, col)] = {'status': 'empty', 'text': ''}
-                continue
-
-            font_size = cell_f.font.size if cell_f.font else None
-            val_display = format_cell_display(raw_src)
-            formula_str = str(cell_f.value if cell_f.value is not None else "").strip()
-
-            if len(structure_info) < 300:
-                structure_info.append({
-                    "coord": coord,
-                    "val": str(cell_d.value if cell_d.value is not None else "")[:28],
-                    "formula": formula_str[:42],
-                    "font_size": font_size,
-                    "merge_info": merge_range_str,
-                })
-
-            # 淺橘色提醒判定 (承襲屏東設計)
-            warn_reasons = []
-            if sheet_type == "rating" and (1 <= row <= 34):
-                dec_src = cell_d.value if cell_d.value is not None else (
-                    cell_f.value if not formula_str.startswith("=") else None
-                )
-                if has_decimal_point(dec_src):
-                    warn_reasons.append("含有小數點")
-
-            if sheet_type == "main" and has_cubic_meter(raw_src):
-                warn_reasons.append("㎥ (立方公尺)")
-
-            if TAINAN_RULES["enable_font_check"]:
-                expected_fs = TAINAN_RULES["default_font_size"]
-                if font_size is None or abs(float(font_size) - expected_fs) > 0.01:
-                    curr_fs = f"{float(font_size):g}pt" if font_size is not None else "未設定"
-                    warn_reasons.append(f"字體應為 {expected_fs:g}pt (目前 {curr_fs})")
-
-            if errors:
-                for w in warn_reasons:
-                    errors.append("㎥" if w.startswith("㎥") else w)
-                err_msg = "\n".join(errors) if len(errors) > 1 else errors[0]
-                map_data[(row, col)] = {'status': 'error', 'text': val_display, 'error': err_msg}
-                error_list.append(f"❌ {coord}: {'、'.join(errors)}")
-            elif warn_reasons:
-                map_data[(row, col)] = {
-                    'status': 'warning',
-                    'text': val_display,
-                    'error': "提醒：" + "、".join(warn_reasons)
-                }
-            else:
-                map_data[(row, col)] = {'status': 'valid', 'text': val_display}
+        col_range_str = f"{openpyxl.utils.get_column_letter(visible_cols[0])}～{openpyxl.utils.get_column_letter(visible_cols[-1])} 欄"
+        row_range_str = f"第 {rows_list[0]}～{rows_list[-1]} 列"
+        rendered_sections.append({
+            "title": sec_title,
+            "col_range_str": col_range_str,
+            "row_range_str": row_range_str,
+            "visible_cols": visible_cols,
+            "rows": rows_list,
+            "col_width_status": cw_status,
+            "map_data": sec_map_data,
+            "error_count": sec_err_count,
+        })
 
     # 組合頂部摘要標籤
-    col_range_str = f"{openpyxl.utils.get_column_letter(visible_cols[0])}～{openpyxl.utils.get_column_letter(visible_cols[-1])} 欄" if visible_cols else "無"
-    meta_badges = [
-        {"text": f"檢核範圍：{col_range_str} (第 1～{max_row} 列)", "cls": ""},
-        {"text": f"偵測公式：{formula_checked_count} 格 (跨表參照 {cross_link_count} 格)", "cls": ""},
-    ]
-    if sheet_type == "rating":
-        meta_badges.append({"text": f"評點資料庫：{db_source_label}", "cls": ""})
-    if preset_widths:
-        if len(col_width_error_list) == 0:
-            meta_badges.append({"text": "📏 欄寬檢核：全數符合", "cls": "badge-ok"})
+    if rendered_sections:
+        sec_names = "、".join(f"{s['title']}({s['col_range_str']})" for s in rendered_sections)
+        meta_badges = [
+            {"text": f"已啟用校對區塊：{sec_names}", "cls": "badge-ok"},
+            {"text": f"偵測公式：{formula_checked_count} 格 (跨表參照 {cross_link_count} 格)", "cls": ""},
+        ]
+        if sheet_type == "survey":
+            meta_badges.append({"text": "已自動忽略第 1～6 列", "cls": ""})
+        if sheet_type == "rating":
+            meta_badges.append({"text": f"評點資料庫：{db_source_label}", "cls": ""})
+        if preset_widths:
+            if len(col_width_error_list) == 0:
+                meta_badges.append({"text": "📏 欄寬檢核：全數符合", "cls": "badge-ok"})
+            else:
+                meta_badges.append({"text": f"📏 欄寬異常：{len(col_width_error_list)} 欄", "cls": "badge-err"})
         else:
-            meta_badges.append({"text": f"📏 欄寬異常：{len(col_width_error_list)} 欄", "cls": "badge-err"})
+            meta_badges.append({"text": "📏 欄寬檢核：待設定標準值 (可由下方探測器查看)", "cls": ""})
     else:
-        meta_badges.append({"text": "📏 欄寬檢核：待設定標準值 (可由下方探測器查看)", "cls": ""})
+        meta_badges = [
+            {"text": "列印範圍未涵蓋校對區塊（略過校對與顯示）", "cls": ""}
+        ]
 
     return {
         'sheet_type': sheet_type,
-        'visible_cols': visible_cols,
-        'map_data': map_data,
+        'sections': rendered_sections,
         'error_list': error_list,
         'correction_list': correction_list,
-        'col_width_status': col_width_status,
         'col_width_error_list': col_width_error_list,
         'col_width_inspector': col_width_inspector,
         'structure_info': structure_info,
         'print_area_str': print_area_str,
-        'max_row': max_row,
         'excess_rows': excess_rows,
         'meta_badges': meta_badges,
     }
 
 # ==============================================================================
-# 📊 【背景批次校對執行緒】
+# 📊 【背景批次校對執行緒 (低記憶體單表釋放版)】
 # ==============================================================================
 def background_process_excel(task_id, filepath, original_filename):
     sanitized_filepath = None
     try:
         gc.enable()
+        # 開始解析新檔案前清空上一份報表快取，避免新舊疊加超過 Render 512MB 上限
+        history_db.clear()
+        gc.collect()
+
         rating_db_entries, db_source_label = load_rating_db_from_txt()
         wb_data, wb_formula, sanitized_filepath = load_workbooks_safely(filepath)
 
@@ -1400,10 +1737,9 @@ def background_process_excel(task_id, filepath, original_filename):
         skipped_sheets = []
         active_sheets = []
 
-        # 預先快取所有工作表的合併儲存格範圍，供跨表參照安全讀取
         sheet_merges_cache = {}
-        for s_name in wb_data.sheetnames:
-            sheet_merges_cache[s_name] = list(wb_data[s_name].merged_cells.ranges)
+        for s_name in wb_formula.sheetnames:
+            sheet_merges_cache[s_name] = list(wb_formula[s_name].merged_cells.ranges)
             s_type = classify_sheet(s_name)
             if s_type == "skip":
                 skipped_sheets.append(s_name)
@@ -1423,6 +1759,8 @@ def background_process_excel(task_id, filepath, original_filename):
                 s_type, sheet_name, wb_data, ws_data, ws_formula,
                 sheet_merges_cache, rating_db_entries, db_source_label
             )
+            # 該張工作表處理完畢後立即釋放儲存格物件
+            ws_formula._cells.clear()
             gc.collect()
 
         wb_data.close()
@@ -1463,6 +1801,7 @@ def index():
         history=history_db,
         offset_val=TAINAN_RULES["col_width_xml_offset"],
         tol_val=TAINAN_RULES["col_width_tolerance"],
+        default_max_row=TAINAN_RULES["default_max_row"],
         get_col_letter=openpyxl.utils.get_column_letter
     )
     if record_id and record_id in history_db:
